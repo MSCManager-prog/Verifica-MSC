@@ -94,7 +94,7 @@ document.getElementById('vai').onclick=async()=>{
     }else if(api){
       // Browser esterno: token salvato qui, dati mandati al bot via tunnel.
       const r=await fetch(api+'/api/verifica',{method:'POST',
-        headers:{'Content-Type':'application/json'},
+        headers:{'Content-Type':'text/plain'},
         body:JSON.stringify(dati)});
       const j=await r.json();
       stato.textContent=j.ok?'Fatto. Verifica completata, grazie.':
