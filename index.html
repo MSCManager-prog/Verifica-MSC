@@ -67,13 +67,28 @@ document.getElementById('vai').onclick=async()=>{
     // sendData funziona solo se la pagina e' aperta dal pulsante tastiera
     // del bot: in quel caso Telegram consegna i dati al bot e chiude la
     // pagina, senza bisogno di tunnel ne' di un server raggiungibile.
-    tg.sendData(JSON.stringify({t:codice,impronta:imp.hash,
-      dettagli:imp.dettagli,token_dispositivo:tok}));
-    // Se la pagina non si chiude, il client non supporta l'invio dati:
-    // succede fuori da Telegram o con client alternativi.
-    setTimeout(()=>{stato.textContent=
-      'Se questa pagina non si e\' chiusa, il tuo client non supporta la '+
-      'verifica automatica: scrivi a un amministratore.';},1800);
+    const dati={t:codice,token:codice,impronta:imp.hash,
+      dettagli:imp.dettagli,token_dispositivo:tok};
+    const api=new URLSearchParams(location.search).get('api')||'';
+    const inTelegram=!!(tg.initData);
+    if(inTelegram){
+      // Pulsante tastiera: Telegram consegna i dati al bot e chiude.
+      tg.sendData(JSON.stringify(dati));
+      setTimeout(()=>{stato.textContent=
+        'Se questa pagina non si e\' chiusa, usa il pulsante in basso '+
+        'nella chat col bot.';},1800);
+    }else if(api){
+      // Browser esterno: token salvato qui, dati mandati al bot via tunnel.
+      const r=await fetch(api+'/api/verifica',{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(dati)});
+      const j=await r.json();
+      stato.textContent=j.ok?'Fatto. Verifica completata, grazie.':
+        'Non riuscito: '+j.messaggio;
+    }else{
+      stato.textContent='Apri questa pagina dal pulsante in basso '+
+        'nella chat col bot per completare la verifica.';
+    }
   }catch(e){stato.textContent='Errore: '+e;}
 };
 </script></body></html>
