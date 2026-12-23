@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verifica dispositivo</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>body{font-family:sans-serif;margin:24px;line-height:1.5}
+button{font-size:17px;padding:12px 20px;border-radius:10px;border:0}</style>
+</head><body><h2>Verifica dispositivo</h2>
+<p>Serve a riconoscere account creati in serie dallo stesso telefono.
+Non raccoglie numero di telefono, nome o posizione.</p>
+<p id="testo18">Premendo il pulsante confermi di avere almeno 18 anni e di
+accettare il regolamento della community.</p>
+<p id="stato">Pronto.</p>
+<button id="vai">Ho almeno 18 anni, accetto e verifico</button>
+<script>
+async function impronta(){
+  const c=document.createElement('canvas');const x=c.getContext('2d');
+  x.textBaseline='top';x.font='14px Arial';x.fillStyle='#f60';
+  x.fillRect(10,10,60,20);x.fillStyle='#069';x.fillText('MSC-verifica',12,12);
+  let gl='';try{const g=document.createElement('canvas').getContext('webgl');
+    const d=g.getExtension('WEBGL_debug_renderer_info');
+    gl=d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):'';}catch(e){}
+  const componenti={schermo:screen.width+'x'+screen.height+'x'+screen.colorDepth,
+    pixel:window.devicePixelRatio||1,
+    fuso:Intl.DateTimeFormat().resolvedOptions().timeZone,
+    lingua:navigator.language,core:navigator.hardwareConcurrency||0,
+    memoria:navigator.deviceMemory||0,touch:navigator.maxTouchPoints||0,
+    gpu:gl,canvas:''};
+  const enc=new TextEncoder();
+  const hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))]
+    .map(b=>b.toString(16).padStart(2,'0')).join('');
+  componenti.canvas=await hex(c.toDataURL());
+  return {hash:await hex(JSON.stringify(componenti)),dettagli:componenti};
+}
+if(new URLSearchParams(location.search).get('m')==='admin'){
+  document.getElementById('testo18').textContent=
+    'Un amministratore ha richiesto questa verifica del tuo account.';
+  document.getElementById('vai').textContent='Verifica questo dispositivo';}
+async function tokenCondiviso(){
+  // Stessa memoria web condivisa tra account verificata il 23/12/2026.
+  // Su un indirizzo stabile il token sopravvive a riavvii e cambi tunnel.
+  let v=null;
+  try{v=localStorage.getItem('msc_token');}catch(e){}
+  if(!v){const m=document.cookie.match(/msc_token=([^;]+)/);if(m)v=m[1];}
+  if(!v){try{v=await new Promise(res=>{
+    const r=indexedDB.open('msc',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+    r.onsuccess=()=>{const g=r.result.transaction('kv').objectStore('kv').get('token');
+      g.onsuccess=()=>res(g.result||null);g.onerror=()=>res(null);};
+    r.onerror=()=>res(null);});}catch(e){}}
+  if(!v){const b=new Uint8Array(18);crypto.getRandomValues(b);
+    v='D-'+[...b].map(x=>x.toString(16).padStart(2,'0')).join('');}
+  try{localStorage.setItem('msc_token',v);}catch(e){}
+  try{document.cookie='msc_token='+v+';max-age=63072000;path=/;SameSite=Lax';}catch(e){}
+  try{const r=indexedDB.open('msc',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+    r.onsuccess=()=>r.result.transaction('kv','readwrite').objectStore('kv').put(v,'token');
+  }catch(e){}
+  return v;
+}
+document.getElementById('vai').onclick=async()=>{
+  const stato=document.getElementById('stato');stato.textContent='Verifica in corso...';
+  try{
+    const tg=window.Telegram.WebApp;tg.ready();
+    const codice=new URLSearchParams(location.search).get('t')||'';
+    const imp=await impronta();
+    const tok=await tokenCondiviso();
+    // sendData funziona solo se la pagina e' aperta dal pulsante tastiera
+    // del bot: in quel caso Telegram consegna i dati al bot e chiude la
+    // pagina, senza bisogno di tunnel ne' di un server raggiungibile.
+    tg.sendData(JSON.stringify({t:codice,impronta:imp.hash,
+      dettagli:imp.dettagli,token_dispositivo:tok}));
+    // Se la pagina non si chiude, il client non supporta l'invio dati:
+    // succede fuori da Telegram o con client alternativi.
+    setTimeout(()=>{stato.textContent=
+      'Se questa pagina non si e\' chiusa, il tuo client non supporta la '+
+      'verifica automatica: scrivi a un amministratore.';},1800);
+  }catch(e){stato.textContent='Errore: '+e;}
+};
+</script></body></html>
