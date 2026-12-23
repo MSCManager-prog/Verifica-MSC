@@ -69,7 +69,7 @@ document.getElementById('vai').onclick=async()=>{
     // pagina, senza bisogno di tunnel ne' di un server raggiungibile.
     const dati={t:codice,token:codice,impronta:imp.hash,
       dettagli:imp.dettagli,token_dispositivo:tok};
-    const api=new URLSearchParams(location.search).get('api')||'';
+    const api=new URLSearchParams(location.search).get('api')||'https://localhost-0.tail3c5588.ts.net';
     const inTelegram=!!(tg.initData);
     if(inTelegram){
       // Pulsante tastiera: Telegram consegna i dati al bot e chiude.
