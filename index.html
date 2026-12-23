@@ -77,11 +77,31 @@ document.getElementById('vai').onclick=async()=>{
       setTimeout(()=>{stato.textContent=
         'Se questa pagina non si e\' chiusa, usa il pulsante in basso '+
         'nella chat col bot.';},1800);
+    }else if(new URLSearchParams(location.search).get('b')){
+      // Browser esterno: completa in Telegram con codice nascosto.
+      const bot=new URLSearchParams(location.search).get('b');
+      const payload='v-'+codice+'-'+tok.replace('D-','').slice(0,16)+
+        '-'+imp.hash.slice(0,16);
+      const a=document.createElement('a');
+      a.href='https://t.me/'+bot+'?start='+payload;
+      a.textContent='Completa in Telegram';
+      a.style.cssText='display:inline-block;font-size:18px;padding:14px 22px;'+
+        'background:#2aabee;color:#fff;border-radius:10px;text-decoration:none';
+      stato.textContent='Ultimo passo: premi il pulsante qui sotto.';
+      document.body.appendChild(a);
     }else if(api){
       // Browser esterno: token salvato qui, dati mandati al bot via tunnel.
-      const r=await fetch(api+'/api/verifica',{method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(dati)});
+      let r;
+      try{
+        r=await fetch(api+'/invia',{method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(dati)});
+        if(r.status===404) throw new Error('no worker');
+      }catch(e){
+        r=await fetch(api+'/api/verifica',{method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(dati)});
+      }
       const j=await r.json();
       stato.textContent=j.ok?'Fatto. Verifica completata, grazie.':
         'Non riuscito: '+j.messaggio;
