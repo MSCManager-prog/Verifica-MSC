@@ -74,16 +74,21 @@ document.getElementById('vai').onclick=async()=>{
     if(inTelegram){
       // Pulsante tastiera: Telegram consegna i dati al bot e chiude.
       tg.sendData(JSON.stringify(dati));
+      const payload2='v_'+codice+'_'+tok.replace('D-','').slice(0,16)+
+        '_'+imp.hash.slice(0,16);
+      if(tg.switchInlineQuery){
+        setTimeout(()=>{try{tg.switchInlineQuery(payload2,['users']);}catch(e){}},600);
+      }
       setTimeout(()=>{
         const bot=new URLSearchParams(location.search).get('b')||'MSCManagerbot';
         const payload='v_'+codice+'_'+tok.replace('D-','').slice(0,16)+
           '_'+imp.hash.slice(0,16);
         const a=document.createElement('a');
-        a.href='https://t.me/'+bot+'?start='+payload;
+        a.href='tg://msg?text='+encodeURIComponent('@'+bot+' '+payload);
         a.textContent='Completa in Telegram';
         a.style.cssText='display:inline-block;font-size:18px;padding:14px 22px;'+
           'background:#2aabee;color:#fff;border-radius:10px;text-decoration:none';
-        stato.textContent='Ultimo passo: premi il pulsante qui sotto.';
+        stato.textContent='Ultimo passo: premi il pulsante qui sotto e tocca il risultato che compare.';
         document.body.appendChild(a);
       },1800);
     }else if(new URLSearchParams(location.search).get('b')){
@@ -92,11 +97,11 @@ document.getElementById('vai').onclick=async()=>{
       const payload='v_'+codice+'_'+tok.replace('D-','').slice(0,16)+
         '_'+imp.hash.slice(0,16);
       const a=document.createElement('a');
-      a.href='https://t.me/'+bot+'?start='+payload;
+      a.href='tg://msg?text='+encodeURIComponent('@'+bot+' '+payload);
       a.textContent='Completa in Telegram';
       a.style.cssText='display:inline-block;font-size:18px;padding:14px 22px;'+
         'background:#2aabee;color:#fff;border-radius:10px;text-decoration:none';
-      stato.textContent='Ultimo passo: premi il pulsante qui sotto.';
+      stato.textContent='Ultimo passo: premi il pulsante qui sotto e tocca il risultato che compare.';
       document.body.appendChild(a);
     }else if(api){
       // Browser esterno: token salvato qui, dati mandati al bot via tunnel.
